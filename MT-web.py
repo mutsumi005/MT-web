@@ -85,28 +85,30 @@ def get_ui_texts(lang, direction):
             <div style="display: flex; flex-direction: column; align-items: flex-start;">
                 <div style="display: flex; align-items: center;">
                     <img src="{mt_logo}" style="height:60px;margin-right:10px;">
-                    <h2>泰雅語翻譯系統</h2>
+                    <h1>泰雅語翻譯系統</h1>
                 </div>
                 <pre style="white-space: pre-wrap; font-size: 14px; margin-top: 10px; color: #333;">{example_text}</pre>
             </div>
         ''',
         "input_label": "輸入泰雅語羅馬拼音" if direction == "atayal_to_zh" else "輸入中文",
         "output_label": "翻譯結果（中文）" if direction == "atayal_to_zh" else "翻譯結果（泰雅語羅馬拼音）",
-        "button": "開始翻譯"
+        "button": "開始翻譯",
+        "clear_button": "清除"
     }
     en = {
         "title_html": f'''
             <div style="display: flex; flex-direction: column; align-items: flex-start;">
                 <div style="display: flex; align-items: center;">
                     <img src="{mt_logo}" style="height:60px;margin-right:10px;">
-                    <h2>Atayal Translation System</h2>
+                    <h1>Atayal Translation System</h1>
                 </div>
                 <pre style="white-space: pre-wrap; font-size: 14px; margin-top: 10px; color: #333;">{example_text}</pre>
             </div>
         ''',
         "input_label": "Enter Atayal romanized text" if direction == "atayal_to_zh" else "Enter Chinese text",
         "output_label": "Translation (Chinese)" if direction == "atayal_to_zh" else "Translation (Atayal romanization)",
-        "button": "Translate"
+        "button": "Translate",
+        "clear_button": "Clear"
     }
     return zh if lang == "中文" else en
 
@@ -161,7 +163,11 @@ with gr.Blocks() as demo:
     title_html = gr.HTML(value=init_texts["title_html"])
     input_box = gr.Textbox(label=init_texts["input_label"])
     output_box = gr.Textbox(label=init_texts["output_label"], interactive=False)
-    translate_btn = gr.Button(init_texts["button"])
+
+    with gr.Row():
+        translate_btn = gr.Button(init_texts["button"])
+        clear_btn = gr.Button(init_texts["clear_button"])
+
     footer_html = gr.HTML(value=get_footer_html("中文"))
 
     def update_ui(lang, direction_display):
@@ -177,33 +183,43 @@ with gr.Blocks() as demo:
             gr.update(label=texts["output_label"]),
             gr.update(value=texts["button"]),
             gr.update(value=direction_display, choices=options),
-            gr.update(value=footer)
+            gr.update(value=footer),
+            gr.update(value=texts["clear_button"]),  # 按鈕文字更新
+            gr.update(value=""),  # 清空輸入框
+            gr.update(value=""),  # 清空輸出框
         )
 
     def translate_wrapper(text, direction_display):
         direction_code = direction_code_map[direction_display]
         return translate(text, direction_code)
 
+    def clear_textbox():
+        return "", ""
+
     lang_selector.change(
         update_ui,
         inputs=[lang_selector, direction_selector],
-        outputs=[title_html, input_box, output_box, translate_btn, direction_selector, footer_html]
+        outputs=[title_html, input_box, output_box, translate_btn, direction_selector, footer_html, clear_btn, input_box, output_box]
     )
     direction_selector.change(
         update_ui,
         inputs=[lang_selector, direction_selector],
-        outputs=[title_html, input_box, output_box, translate_btn, direction_selector, footer_html]
+        outputs=[title_html, input_box, output_box, translate_btn, direction_selector, footer_html, clear_btn, input_box, output_box]
     )
     translate_btn.click(
         fn=translate_wrapper,
         inputs=[input_box, direction_selector],
         outputs=output_box
     )
+    clear_btn.click(
+        fn=clear_textbox,
+        outputs=[input_box, output_box]
+    )
 
     demo.load(
         fn=update_ui,
         inputs=[lang_selector, direction_selector],
-        outputs=[title_html, input_box, output_box, translate_btn, direction_selector, footer_html]
+        outputs=[title_html, input_box, output_box, translate_btn, direction_selector, footer_html, clear_btn, input_box, output_box]
     )
 
 if __name__ == "__main__":
